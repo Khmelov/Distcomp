@@ -1,0 +1,48 @@
+server:
+  address: 127.0.0.1
+  port: 24110
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/distcomp
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        default_schema: distcomp
+        format_sql: true
+  liquibase:
+    change-log: classpath:db/changelog/changelog-master.xml
+    default-schema: distcomp
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+  # Kafka
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: publisher-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.example.*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.example.tweetapp.dto.ReactionMessage
+
+    redis:
+      host: localhost
+      port: 6379
+    cache:
+      type: redis
+      redis:
+        time-to-live: 600000 # Время жизни кеша (10 минут)

@@ -1,0 +1,21 @@
+server:
+  address: 127.0.0.1
+  port: 24130
+
+spring:
+  cassandra:
+    contact-points: 127.0.0.1
+    port: 9042
+    keyspace-name: distcomp
+    local-datacenter: datacenter1
+    schema-action: none
+  liquibase:
+    enabled: true
+    url: jdbc:cassandra://127.0.0.1:9042/distcomp?localdatacenter=datacenter1&compliancemode=Liquibase
+    driver-class-name: com.ing.data.cassandra.jdbc.CassandraDriver
+    change-log: classpath:db/changelog/cassandra-changelog.xml
+
+logging:
+  level:
+    liquibase: DEBUG
+    org.springframework.boot.autoconfigure.liquibase: DEBUG
