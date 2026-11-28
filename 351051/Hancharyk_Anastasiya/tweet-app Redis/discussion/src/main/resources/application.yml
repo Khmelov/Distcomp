@@ -1,0 +1,34 @@
+server:
+  address: 127.0.0.1
+  port: 24130
+
+spring:
+  cassandra:
+    contact-points: 127.0.0.1
+    port: 9042
+    keyspace-name: distcomp
+    local-datacenter: datacenter1
+    schema-action: none
+
+  liquibase:
+    enabled: false
+
+  # Настройки Kafka
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: discussion-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.example.*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.example.discussion.dto.ReactionMessage
+
+logging:
+  level:
+    com.example.discussion: DEBUG
