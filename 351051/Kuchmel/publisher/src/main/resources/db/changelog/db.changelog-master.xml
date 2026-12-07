@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.31.xsd">
+    <changeSet id="task320-1" author="task320" dbms="postgresql">
+        <createTable tableName="tbl_user">
+            <column name="id" type="BIGINT" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="pk_user" nullable="false"/>
+            </column>
+            <column name="login" type="TEXT">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_user_login"/>
+            </column>
+            <column name="password" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="firstname" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="lastname" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <sql>
+            ALTER TABLE ${appSchema}.tbl_user
+                ADD CONSTRAINT ck_user_login_length CHECK (char_length(login) BETWEEN 2 AND 64),
+                ADD CONSTRAINT ck_user_password_length CHECK (char_length(password) BETWEEN 8 AND 128),
+                ADD CONSTRAINT ck_user_firstname_length CHECK (char_length(firstname) BETWEEN 2 AND 64),
+                ADD CONSTRAINT ck_user_lastname_length CHECK (char_length(lastname) BETWEEN 2 AND 64);
+        </sql>
+
+        <createTable tableName="tbl_issue">
+            <column name="id" type="BIGINT" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="pk_issue" nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="title" type="TEXT">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_issue_title"/>
+            </column>
+            <column name="content" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modified" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="fk_issue_user"
+                                 baseTableName="tbl_issue" baseColumnNames="user_id"
+                                 referencedTableName="tbl_user" referencedColumnNames="id"/>
+        <createIndex tableName="tbl_issue" indexName="idx_issue_user_id">
+            <column name="user_id"/>
+        </createIndex>
+        <sql>
+            ALTER TABLE ${appSchema}.tbl_issue
+                ADD CONSTRAINT ck_issue_title_length CHECK (char_length(title) BETWEEN 2 AND 64),
+                ADD CONSTRAINT ck_issue_content_length CHECK (char_length(content) BETWEEN 4 AND 2048);
+        </sql>
+
+        <createTable tableName="tbl_tag">
+            <column name="id" type="BIGINT" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="pk_tag" nullable="false"/>
+            </column>
+            <column name="name" type="TEXT">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_tag_name"/>
+            </column>
+        </createTable>
+        <sql>
+            ALTER TABLE ${appSchema}.tbl_tag
+                ADD CONSTRAINT ck_tag_name_length CHECK (char_length(name) BETWEEN 2 AND 32);
+        </sql>
+
+        <createTable tableName="tbl_post">
+            <column name="id" type="BIGINT" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="pk_post" nullable="false"/>
+            </column>
+            <column name="issue_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="fk_post_issue"
+                                 baseTableName="tbl_post" baseColumnNames="issue_id"
+                                 referencedTableName="tbl_issue" referencedColumnNames="id"/>
+        <createIndex tableName="tbl_post" indexName="idx_post_issue_id">
+            <column name="issue_id"/>
+        </createIndex>
+        <sql>
+            ALTER TABLE ${appSchema}.tbl_post
+                ADD CONSTRAINT ck_post_content_length CHECK (char_length(content) BETWEEN 2 AND 2048);
+        </sql>
+
+        <createTable tableName="tbl_issue_tag">
+            <column name="id" type="BIGINT" autoIncrement="true" generationType="BY DEFAULT">
+                <constraints primaryKey="true" primaryKeyName="pk_issue_tag" nullable="false"/>
+            </column>
+            <column name="issue_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tag_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint constraintName="fk_issue_tag_issue"
+                                 baseTableName="tbl_issue_tag" baseColumnNames="issue_id"
+                                 referencedTableName="tbl_issue" referencedColumnNames="id" onDelete="CASCADE"/>
+        <createIndex tableName="tbl_issue_tag" indexName="idx_issue_tag_issue_id">
+            <column name="issue_id"/>
+        </createIndex>
+        <addForeignKeyConstraint constraintName="fk_issue_tag_tag"
+                                 baseTableName="tbl_issue_tag" baseColumnNames="tag_id"
+                                 referencedTableName="tbl_tag" referencedColumnNames="id"/>
+        <createIndex tableName="tbl_issue_tag" indexName="idx_issue_tag_tag_id">
+            <column name="tag_id"/>
+        </createIndex>
+        <addUniqueConstraint tableName="tbl_issue_tag" columnNames="issue_id, tag_id"
+                             constraintName="uq_issue_tag_pair"/>
+    </changeSet>
+    <changeSet id="task330-drop-empty-post" author="task330" dbms="postgresql">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT count(*) FROM ${appSchema}.tbl_post</sqlCheck>
+        </preConditions>
+        <dropTable tableName="tbl_post"/>
+    </changeSet>
+
+    <changeSet id="task330-archive-legacy-post" author="task330" dbms="postgresql">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="tbl_post"/>
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="tbl_post" constraintName="fk_post_issue"/>
+        <renameTable oldTableName="tbl_post" newTableName="tbl_post_legacy"/>
+    </changeSet>
+</databaseChangeLog>
