@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-tbl-post" author="burdo">
+        <comment>Posts by id: every post is its own partition, so data spreads evenly across nodes</comment>
+        <sql>
+            CREATE TABLE IF NOT EXISTS tbl_post (
+                id bigint PRIMARY KEY,
+                news_id bigint,
+                content text
+            )
+        </sql>
+        <rollback>
+            <sql>DROP TABLE IF EXISTS tbl_post</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="001-create-tbl-post-by-news" author="burdo">
+        <comment>Posts of one news in a single partition, ordered by id</comment>
+        <sql>
+            CREATE TABLE IF NOT EXISTS tbl_post_by_news (
+                news_id bigint,
+                id bigint,
+                content text,
+                PRIMARY KEY ((news_id), id)
+            ) WITH CLUSTERING ORDER BY (id ASC)
+        </sql>
+        <rollback>
+            <sql>DROP TABLE IF EXISTS tbl_post_by_news</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

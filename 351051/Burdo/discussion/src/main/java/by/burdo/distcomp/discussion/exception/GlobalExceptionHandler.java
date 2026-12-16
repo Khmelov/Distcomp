@@ -1,0 +1,66 @@
+package by.burdo.distcomp.discussion.exception;
+
+import by.burdo.distcomp.discussion.dto.response.ErrorResponseTo;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.util.stream.Collectors;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<ErrorResponseTo> handleNotFound(EntityNotFoundException exception) {
+        return buildResponse(ErrorCode.ENTITY_NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponseTo> handleConstraintViolation(ConstraintViolationException exception) {
+        String message = exception.getConstraintViolations().stream()
+                .map(violation -> fieldName(violation) + ": " + violation.getMessage())
+                .sorted()
+                .collect(Collectors.joining("; "));
+        return buildResponse(ErrorCode.VALIDATION_FAILED, message);
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ErrorResponseTo> handleMalformedRequest(Exception exception) {
+        return buildResponse(ErrorCode.MALFORMED_REQUEST, "Malformed request: " + exception.getMessage());
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponseTo> handleNoResource(NoResourceFoundException exception) {
+        return buildResponse(ErrorCode.RESOURCE_NOT_FOUND, "Resource /" + exception.getResourcePath() + " not found");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponseTo> handleMethodNotSupported(HttpRequestMethodNotSupportedException exception) {
+        return buildResponse(ErrorCode.METHOD_NOT_ALLOWED, exception.getMessage());
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponseTo> handleUnexpected(Exception exception) {
+        return buildResponse(ErrorCode.INTERNAL_ERROR, "Internal server error");
+    }
+
+    private static String fieldName(ConstraintViolation<?> violation) {
+        String name = "";
+        for (Path.Node node : violation.getPropertyPath()) {
+            name = node.getName();
+        }
+        return name;
+    }
+
+    private static ResponseEntity<ErrorResponseTo> buildResponse(ErrorCode errorCode, String message) {
+        return ResponseEntity.status(errorCode.getStatus())
+                .body(new ErrorResponseTo(message, errorCode.getCode()));
+    }
+}

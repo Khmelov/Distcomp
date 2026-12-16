@@ -1,0 +1,27 @@
+server:
+  port: 24110
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/distcomp
+    username: postgres
+    password: postgres
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: distcomp
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    liquibase-schema: public
+
+app:
+  discussion:
+    base-url: http://localhost:24130/api/v1.0
+  default-editor:
+    login: masha.burdo@gmail.com
+    password: burdo2026
+    firstname: Мария
+    lastname: Бурдо

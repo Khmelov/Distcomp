@@ -11,5 +11,22 @@ services:
     volumes:
       - distcomp-pgdata:/var/lib/postgresql/data
 
+  cassandra:
+    image: cassandra:4.1
+    container_name: distcomp-cassandra
+    environment:
+      MAX_HEAP_SIZE: 1G
+      HEAP_NEWSIZE: 256M
+    ports:
+      - "9042:9042"
+    volumes:
+      - distcomp-cassandradata:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES' > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
 volumes:
   distcomp-pgdata:
+  distcomp-cassandradata:

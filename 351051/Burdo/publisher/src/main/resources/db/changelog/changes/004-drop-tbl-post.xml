@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="004-drop-tbl-post" author="burdo">
+        <comment>Posts are stored by the discussion module in Cassandra</comment>
+        <dropTable schemaName="distcomp" tableName="tbl_post"/>
+        <rollback>
+            <createTable schemaName="distcomp" tableName="tbl_post">
+                <column name="id" type="BIGINT" autoIncrement="true">
+                    <constraints primaryKey="true" primaryKeyName="pk_tbl_post"/>
+                </column>
+                <column name="news_id" type="BIGINT">
+                    <constraints nullable="false"
+                                 foreignKeyName="fk_tbl_post_news"
+                                 referencedTableSchemaName="distcomp"
+                                 referencedTableName="tbl_news"
+                                 referencedColumnNames="id"
+                                 deleteCascade="true"/>
+                </column>
+                <column name="content" type="VARCHAR(2048)">
+                    <constraints nullable="false"/>
+                </column>
+            </createTable>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
