@@ -1,0 +1,22 @@
+services:
+  cassandra:
+    image: cassandra:5.0
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 100M
+    ports: ["127.0.0.1:9042:9042"]
+  kafka:
+    image: apache/kafka:3.8.0
+    ports: ["127.0.0.1:9092:9092"]
+    environment:
+      KAFKA_HEAP_OPTS: "-Xmx384m -Xms128m"
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: distcomp
+      POSTGRES_PASSWORD: postgres
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["./init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
