@@ -1,0 +1,9 @@
+server:
+  port: 24110
+
+app:
+  default-editor:
+    login: masha.burdo@gmail.com
+    password: burdo2026
+    firstname: Мария
+    lastname: Бурдо
