@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <include file="changes/001-create-post-tables.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002-create-sequence-table.xml" relativeToChangelogFile="true"/>
+    <include file="changes/003-add-post-state.xml" relativeToChangelogFile="true"/>
+    <include file="changes/004-drop-sequence-table.xml" relativeToChangelogFile="true"/>
+</databaseChangeLog>

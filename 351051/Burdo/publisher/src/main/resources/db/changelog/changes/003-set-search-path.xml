@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="003-set-search-path" author="burdo">
+        <comment>Let clients that do not qualify table names find tables in the distcomp schema</comment>
+        <sql splitStatements="false">
+            DO $$
+            BEGIN
+                EXECUTE format('ALTER DATABASE %I SET search_path TO distcomp, public', current_database());
+            END
+            $$
+        </sql>
+        <rollback>
+            <sql splitStatements="false">
+                DO $$
+                BEGIN
+                    EXECUTE format('ALTER DATABASE %I RESET search_path', current_database());
+                END
+                $$
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="002-create-tbl-editor" author="burdo">
+        <createTable schemaName="distcomp" tableName="tbl_editor">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_tbl_editor"/>
+            </column>
+            <column name="login" type="VARCHAR(64)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_tbl_editor_login"/>
+            </column>
+            <column name="password" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="firstname" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="lastname" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002-create-tbl-news" author="burdo">
+        <createTable schemaName="distcomp" tableName="tbl_news">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_tbl_news"/>
+            </column>
+            <column name="editor_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_tbl_news_editor"
+                             referencedTableSchemaName="distcomp"
+                             referencedTableName="tbl_editor"
+                             referencedColumnNames="id"
+                             deleteCascade="true"/>
+            </column>
+            <column name="title" type="VARCHAR(64)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_tbl_news_title"/>
+            </column>
+            <column name="content" type="VARCHAR(2048)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modified" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002-create-tbl-sticker" author="burdo">
+        <createTable schemaName="distcomp" tableName="tbl_sticker">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_tbl_sticker"/>
+            </column>
+            <column name="name" type="VARCHAR(32)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_tbl_sticker_name"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002-create-tbl-news-sticker" author="burdo">
+        <createTable schemaName="distcomp" tableName="tbl_news_sticker">
+            <column name="news_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_tbl_news_sticker_news"
+                             referencedTableSchemaName="distcomp"
+                             referencedTableName="tbl_news"
+                             referencedColumnNames="id"
+                             deleteCascade="true"/>
+            </column>
+            <column name="sticker_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_tbl_news_sticker_sticker"
+                             referencedTableSchemaName="distcomp"
+                             referencedTableName="tbl_sticker"
+                             referencedColumnNames="id"
+                             deleteCascade="true"/>
+            </column>
+        </createTable>
+        <addPrimaryKey schemaName="distcomp" tableName="tbl_news_sticker"
+                       columnNames="news_id, sticker_id" constraintName="pk_tbl_news_sticker"/>
+    </changeSet>
+
+    <changeSet id="002-create-tbl-post" author="burdo">
+        <createTable schemaName="distcomp" tableName="tbl_post">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="pk_tbl_post"/>
+            </column>
+            <column name="news_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_tbl_post_news"
+                             referencedTableSchemaName="distcomp"
+                             referencedTableName="tbl_news"
+                             referencedColumnNames="id"
+                             deleteCascade="true"/>
+            </column>
+            <column name="content" type="VARCHAR(2048)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex schemaName="distcomp" tableName="tbl_post" indexName="ix_tbl_post_news_id">
+            <column name="news_id"/>
+        </createIndex>
+        <createIndex schemaName="distcomp" tableName="tbl_news" indexName="ix_tbl_news_editor_id">
+            <column name="editor_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

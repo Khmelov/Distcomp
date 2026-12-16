@@ -1,0 +1,37 @@
+server:
+  port: 24130
+
+spring:
+  cassandra:
+    contact-points: localhost:9042
+    local-datacenter: datacenter1
+    keyspace-name: distcomp
+    schema-action: none
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: discussion
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: by.burdo.distcomp.discussion.kafka.PostCommand
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+app:
+  cassandra:
+    replication-factor: 1
+    change-log: db/changelog/db.changelog-master.xml
+  kafka:
+    in-topic: InTopic
+    out-topic: OutTopic
+    partitions: 3
+    replicas: 1
+  moderation:
+    stop-words: spam, scam, casino, fraud, спам, казино, мошенничество

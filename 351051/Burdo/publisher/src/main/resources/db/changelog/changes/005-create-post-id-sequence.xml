@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="005-create-post-id-sequence" author="burdo">
+        <comment>Publisher assigns post ids before sending posts to the discussion module through Kafka</comment>
+        <createSequence schemaName="distcomp" sequenceName="post_id_seq" startValue="1" incrementBy="1"/>
+    </changeSet>
+</databaseChangeLog>

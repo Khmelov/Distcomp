@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="004-drop-tbl-sequence" author="burdo">
+        <comment>Post ids are assigned by the publisher module</comment>
+        <sql>DROP TABLE IF EXISTS tbl_sequence</sql>
+        <rollback>
+            <sql>CREATE TABLE IF NOT EXISTS tbl_sequence (name text PRIMARY KEY, next_value bigint)</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
