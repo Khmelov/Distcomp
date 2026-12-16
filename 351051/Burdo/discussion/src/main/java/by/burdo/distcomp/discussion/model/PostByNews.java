@@ -18,11 +18,15 @@ public class PostByNews {
     @Column("content")
     private String content;
 
+    @Column("state")
+    private PostState state;
+
     public static PostByNews of(Post post) {
         PostByNews postByNews = new PostByNews();
         postByNews.newsId = post.getNewsId();
         postByNews.id = post.getId();
         postByNews.content = post.getContent();
+        postByNews.state = post.getState();
         return postByNews;
     }
 
@@ -31,6 +35,7 @@ public class PostByNews {
         post.setId(id);
         post.setNewsId(newsId);
         post.setContent(content);
+        post.setState(state);
         return post;
     }
 
@@ -44,5 +49,9 @@ public class PostByNews {
 
     public String getContent() {
         return content;
+    }
+
+    public PostState getState() {
+        return state;
     }
 }

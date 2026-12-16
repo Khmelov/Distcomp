@@ -16,6 +16,9 @@ public class Post {
     @Column("content")
     private String content;
 
+    @Column("state")
+    private PostState state;
+
     public Long getId() {
         return id;
     }
@@ -38,5 +41,13 @@ public class Post {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public PostState getState() {
+        return state;
+    }
+
+    public void setState(PostState state) {
+        this.state = state;
     }
 }

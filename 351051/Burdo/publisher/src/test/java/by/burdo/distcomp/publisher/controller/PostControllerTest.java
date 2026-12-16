@@ -19,7 +19,8 @@ class PostControllerTest extends ApiTestBase {
                 .then().statusCode(201)
                 .body("id", notNullValue())
                 .body("newsId", equalTo((int) newsId))
-                .body("content", equalTo("Post content"));
+                .body("content", equalTo("Post content"))
+                .body("state", equalTo("APPROVE"));
     }
 
     @Test

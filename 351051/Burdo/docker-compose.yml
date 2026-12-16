@@ -27,6 +27,15 @@ services:
       timeout: 10s
       retries: 20
 
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: distcomp-kafka
+    ports:
+      - "9092:9092"
+    volumes:
+      - distcomp-kafkadata:/var/lib/kafka/data
+
 volumes:
   distcomp-pgdata:
   distcomp-cassandradata:
+  distcomp-kafkadata:

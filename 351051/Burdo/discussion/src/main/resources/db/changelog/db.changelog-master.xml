@@ -7,4 +7,6 @@
 
     <include file="changes/001-create-post-tables.xml" relativeToChangelogFile="true"/>
     <include file="changes/002-create-sequence-table.xml" relativeToChangelogFile="true"/>
+    <include file="changes/003-add-post-state.xml" relativeToChangelogFile="true"/>
+    <include file="changes/004-drop-sequence-table.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

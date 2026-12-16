@@ -1,5 +1,6 @@
 package by.burdo.distcomp.publisher.controller;
 
+import by.burdo.distcomp.publisher.SharedContainers;
 import by.burdo.distcomp.publisher.client.DiscussionClientTestConfig;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -7,9 +8,8 @@ import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.testcontainers.context.ImportTestcontainers;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.containers.PostgreSQLContainer;
 
 import java.util.HashMap;
 import java.util.List;
@@ -19,15 +19,9 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ImportTestcontainers(SharedContainers.class)
 @Import(DiscussionClientTestConfig.class)
 abstract class ApiTestBase {
-
-    @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    static {
-        POSTGRES.start();
-    }
 
     @LocalServerPort
     private int port;

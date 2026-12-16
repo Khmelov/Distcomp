@@ -2,10 +2,10 @@ package by.burdo.distcomp.discussion.service;
 
 import by.burdo.distcomp.discussion.dto.request.PostRequestTo;
 import by.burdo.distcomp.discussion.dto.response.PostResponseTo;
+import by.burdo.distcomp.discussion.exception.DuplicateIdException;
 import by.burdo.distcomp.discussion.exception.EntityNotFoundException;
 import by.burdo.distcomp.discussion.mapper.PostMapper;
 import by.burdo.distcomp.discussion.model.Post;
-import by.burdo.distcomp.discussion.repository.IdGenerator;
 import by.burdo.distcomp.discussion.repository.PostRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -21,12 +21,12 @@ public class PostService {
     private static final String ENTITY_NAME = "Post";
 
     private final PostRepository postRepository;
-    private final IdGenerator idGenerator;
+    private final ModerationService moderationService;
     private final PostMapper postMapper;
 
-    public PostService(PostRepository postRepository, IdGenerator idGenerator, PostMapper postMapper) {
+    public PostService(PostRepository postRepository, ModerationService moderationService, PostMapper postMapper) {
         this.postRepository = postRepository;
-        this.idGenerator = idGenerator;
+        this.moderationService = moderationService;
         this.postMapper = postMapper;
     }
 
@@ -42,14 +42,20 @@ public class PostService {
         return postMapper.toResponse(getExisting(id));
     }
 
-    public PostResponseTo create(@NotNull @Valid PostRequestTo request) {
-        Post post = postMapper.toEntity(idGenerator.nextId(), request);
+    /**
+     * Ids are assigned by the publisher module, so the caller always passes one.
+     */
+    public PostResponseTo create(@NotNull Long id, @NotNull @Valid PostRequestTo request) {
+        if (postRepository.findById(id).isPresent()) {
+            throw new DuplicateIdException(ENTITY_NAME, id);
+        }
+        Post post = moderated(postMapper.toEntity(id, request));
         return postMapper.toResponse(postRepository.insert(post));
     }
 
     public PostResponseTo update(@NotNull Long id, @NotNull @Valid PostRequestTo request) {
         Post previous = getExisting(id);
-        Post current = postMapper.toEntity(id, request);
+        Post current = moderated(postMapper.toEntity(id, request));
         return postMapper.toResponse(postRepository.update(previous, current));
     }
 
@@ -59,6 +65,11 @@ public class PostService {
 
     public void deleteByNewsId(Long newsId) {
         postRepository.deleteByNewsId(newsId);
+    }
+
+    private Post moderated(Post post) {
+        post.setState(moderationService.moderate(post.getContent()));
+        return post;
     }
 
     private Post getExisting(Long id) {

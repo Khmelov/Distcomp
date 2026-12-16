@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="003-add-state-to-tbl-post" author="burdo">
+        <comment>Moderation state: PENDING, APPROVE or DECLINE</comment>
+        <sql>ALTER TABLE tbl_post ADD state text</sql>
+        <rollback>
+            <sql>ALTER TABLE tbl_post DROP state</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="003-add-state-to-tbl-post-by-news" author="burdo">
+        <sql>ALTER TABLE tbl_post_by_news ADD state text</sql>
+        <rollback>
+            <sql>ALTER TABLE tbl_post_by_news DROP state</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

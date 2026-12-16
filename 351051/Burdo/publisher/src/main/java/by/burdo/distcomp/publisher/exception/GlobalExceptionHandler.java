@@ -13,7 +13,6 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -30,11 +29,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RemoteServiceException.class)
     public ResponseEntity<ErrorResponseTo> handleRemoteService(RemoteServiceException exception) {
         return ResponseEntity.status(exception.getStatus()).body(exception.getError());
-    }
-
-    @ExceptionHandler(ResourceAccessException.class)
-    public ResponseEntity<ErrorResponseTo> handleServiceUnavailable(ResourceAccessException exception) {
-        return buildResponse(ErrorCode.SERVICE_UNAVAILABLE, "Discussion service is unavailable");
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

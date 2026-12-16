@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -12,12 +11,11 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.notNullValue;
 
 class PostControllerTest extends DiscussionTestBase {
 
     private static long randomNewsId() {
-        return ThreadLocalRandom.current().nextLong(1_000_000, Long.MAX_VALUE);
+        return randomId();
     }
 
     private static Map<String, Object> body(long newsId, String content) {
@@ -27,22 +25,55 @@ class PostControllerTest extends DiscussionTestBase {
         return body;
     }
 
+    private static Map<String, Object> body(long id, long newsId, String content) {
+        Map<String, Object> body = body(newsId, content);
+        body.put("id", id);
+        return body;
+    }
+
     private static long create(long newsId) {
-        return json().body(body(newsId, "Post content"))
+        return json().body(body(randomId(), newsId, "Post content"))
                 .when().post("/posts")
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
     }
 
     @Test
-    void createReturnsPostWithGeneratedId() {
+    void createStoresPostWithGivenIdAndModerationState() {
+        long id = randomId();
         long newsId = randomNewsId();
-        json().body(body(newsId, "Hello"))
+        json().body(body(id, newsId, "Hello"))
                 .when().post("/posts")
                 .then().statusCode(201)
-                .body("id", notNullValue())
-                .body("newsId", equalTo(newsId))
-                .body("content", equalTo("Hello"));
+                .body("id", equalTo((int) id))
+                .body("newsId", equalTo((int) newsId))
+                .body("content", equalTo("Hello"))
+                .body("state", equalTo("APPROVE"));
+    }
+
+    @Test
+    void createWithStopWordIsDeclined() {
+        json().body(body(randomId(), randomNewsId(), "Best casino in town"))
+                .when().post("/posts")
+                .then().statusCode(201)
+                .body("state", equalTo("DECLINE"));
+    }
+
+    @Test
+    void createWithExistingIdIsRejected() {
+        long id = create(randomNewsId());
+        json().body(body(id, randomNewsId(), "Another"))
+                .when().post("/posts")
+                .then().statusCode(403)
+                .body("errorCode", equalTo(40301));
+    }
+
+    @Test
+    void createWithoutIdReturnsBadRequest() {
+        json().body(body(randomNewsId(), "Valid content"))
+                .when().post("/posts")
+                .then().statusCode(400)
+                .body("errorCode", equalTo(40001));
     }
 
     @Test
@@ -93,7 +124,7 @@ class PostControllerTest extends DiscussionTestBase {
         json().body(body(newNewsId, "Moved"))
                 .when().put("/posts/{id}", id)
                 .then().statusCode(200)
-                .body("newsId", equalTo(newNewsId));
+                .body("newsId", equalTo((int) newNewsId));
 
         given().queryParam("newsId", oldNewsId).when().get("/posts")
                 .then().body("$", empty());
@@ -138,7 +169,7 @@ class PostControllerTest extends DiscussionTestBase {
 
     @Test
     void createWithShortContentReturnsBadRequest() {
-        json().body(body(randomNewsId(), "x"))
+        json().body(body(randomId(), randomNewsId(), "x"))
                 .when().post("/posts")
                 .then().statusCode(400)
                 .body("errorCode", equalTo(40001));
@@ -146,7 +177,7 @@ class PostControllerTest extends DiscussionTestBase {
 
     @Test
     void createWithoutNewsIdReturnsBadRequest() {
-        json().body(Map.of("content", "Valid content"))
+        json().body(Map.of("id", randomId(), "content", "Valid content"))
                 .when().post("/posts")
                 .then().statusCode(400)
                 .body("errorCode", equalTo(40001));

@@ -13,7 +13,7 @@ public interface DiscussionClient {
 
     PostResponseTo findById(Long id);
 
-    PostResponseTo create(PostRequestTo request);
+    PostResponseTo create(Long id, PostRequestTo request);
 
     PostResponseTo update(Long id, PostRequestTo request);
 

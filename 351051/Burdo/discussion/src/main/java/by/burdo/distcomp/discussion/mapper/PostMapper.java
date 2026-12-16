@@ -14,6 +14,7 @@ public interface PostMapper {
     @Mapping(target = "id", source = "id")
     @Mapping(target = "newsId", source = "request.newsId")
     @Mapping(target = "content", source = "request.content")
+    @Mapping(target = "state", ignore = true)
     Post toEntity(Long id, PostRequestTo request);
 
     PostResponseTo toResponse(Post post);

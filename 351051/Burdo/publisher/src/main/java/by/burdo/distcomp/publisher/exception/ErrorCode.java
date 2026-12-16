@@ -13,7 +13,8 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, 2),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, 1),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, 1),
-    SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, 1);
+    SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, 1),
+    GATEWAY_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, 1);
 
     private final HttpStatus status;
     private final int suffix;

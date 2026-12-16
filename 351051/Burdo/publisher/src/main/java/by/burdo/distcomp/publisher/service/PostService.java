@@ -5,6 +5,7 @@ import by.burdo.distcomp.publisher.dto.request.PostRequestTo;
 import by.burdo.distcomp.publisher.dto.response.PostResponseTo;
 import by.burdo.distcomp.publisher.exception.ReferenceNotFoundException;
 import by.burdo.distcomp.publisher.repository.NewsRepository;
+import by.burdo.distcomp.publisher.repository.PostIdGenerator;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.stereotype.Service;
@@ -18,10 +19,13 @@ public class PostService {
 
     private final DiscussionClient discussionClient;
     private final NewsRepository newsRepository;
+    private final PostIdGenerator postIdGenerator;
 
-    public PostService(DiscussionClient discussionClient, NewsRepository newsRepository) {
+    public PostService(DiscussionClient discussionClient, NewsRepository newsRepository,
+                       PostIdGenerator postIdGenerator) {
         this.discussionClient = discussionClient;
         this.newsRepository = newsRepository;
+        this.postIdGenerator = postIdGenerator;
     }
 
     public List<PostResponseTo> findAll() {
@@ -34,7 +38,7 @@ public class PostService {
 
     public PostResponseTo create(@NotNull @Valid PostRequestTo request) {
         ensureNewsExists(request.newsId());
-        return discussionClient.create(request);
+        return discussionClient.create(postIdGenerator.nextId(), request);
     }
 
     public PostResponseTo update(@NotNull Long id, @NotNull @Valid PostRequestTo request) {

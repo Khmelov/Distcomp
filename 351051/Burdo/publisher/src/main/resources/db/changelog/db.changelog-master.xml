@@ -9,4 +9,5 @@
     <include file="changes/002-create-tables.xml" relativeToChangelogFile="true"/>
     <include file="changes/003-set-search-path.xml" relativeToChangelogFile="true"/>
     <include file="changes/004-drop-tbl-post.xml" relativeToChangelogFile="true"/>
+    <include file="changes/005-create-post-id-sequence.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

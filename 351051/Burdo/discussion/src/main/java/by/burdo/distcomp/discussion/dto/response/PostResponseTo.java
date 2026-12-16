@@ -1,4 +1,6 @@
 package by.burdo.distcomp.discussion.dto.response;
 
-public record PostResponseTo(Long id, Long newsId, String content) {
+import by.burdo.distcomp.discussion.model.PostState;
+
+public record PostResponseTo(Long id, Long newsId, String content, PostState state) {
 }

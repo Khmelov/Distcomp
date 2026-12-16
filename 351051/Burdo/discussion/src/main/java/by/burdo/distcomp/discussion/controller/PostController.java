@@ -40,7 +40,7 @@ public class PostController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PostResponseTo create(@RequestBody PostRequestTo request) {
-        return postService.create(request);
+        return postService.create(request.id(), request);
     }
 
     @PutMapping

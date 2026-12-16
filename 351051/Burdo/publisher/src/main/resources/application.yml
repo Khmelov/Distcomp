@@ -13,13 +13,34 @@ spring:
     properties:
       hibernate:
         default_schema: distcomp
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+        max.block.ms: 2000
+    consumer:
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: by.burdo.distcomp.publisher.client.kafka.PostReply
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
     liquibase-schema: public
 
 app:
-  discussion:
-    base-url: http://localhost:24130/api/v1.0
+  kafka:
+    in-topic: InTopic
+    out-topic: OutTopic
+    partitions: 3
+    replicas: 1
+    reply-timeout: 1s
+    startup-timeout: 30s
   default-editor:
     login: masha.burdo@gmail.com
     password: burdo2026

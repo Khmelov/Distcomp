@@ -3,6 +3,7 @@ package by.burdo.distcomp.publisher.client;
 import by.burdo.distcomp.publisher.dto.request.PostRequestTo;
 import by.burdo.distcomp.publisher.dto.response.ErrorResponseTo;
 import by.burdo.distcomp.publisher.dto.response.PostResponseTo;
+import by.burdo.distcomp.publisher.dto.response.PostState;
 import by.burdo.distcomp.publisher.exception.RemoteServiceException;
 import org.springframework.http.HttpStatus;
 
@@ -10,7 +11,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Stands in for the discussion service in publisher tests and answers the way it does.
@@ -18,7 +18,6 @@ import java.util.concurrent.atomic.AtomicLong;
 public class InMemoryDiscussionClient implements DiscussionClient {
 
     private final Map<Long, PostResponseTo> posts = new ConcurrentHashMap<>();
-    private final AtomicLong sequence = new AtomicLong();
 
     @Override
     public List<PostResponseTo> findAll() {
@@ -40,9 +39,8 @@ public class InMemoryDiscussionClient implements DiscussionClient {
     }
 
     @Override
-    public PostResponseTo create(PostRequestTo request) {
-        long id = sequence.incrementAndGet();
-        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content());
+    public PostResponseTo create(Long id, PostRequestTo request) {
+        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content(), PostState.APPROVE);
         posts.put(id, post);
         return post;
     }
@@ -50,7 +48,7 @@ public class InMemoryDiscussionClient implements DiscussionClient {
     @Override
     public PostResponseTo update(Long id, PostRequestTo request) {
         findById(id);
-        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content());
+        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content(), PostState.APPROVE);
         posts.put(id, post);
         return post;
     }
