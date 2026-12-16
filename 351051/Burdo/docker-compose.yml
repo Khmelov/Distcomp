@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: distcomp-postgres
     environment:
-      POSTGRES_DB: postgres
+      POSTGRES_DB: distcomp
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
