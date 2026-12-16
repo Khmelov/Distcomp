@@ -35,7 +35,16 @@ services:
     volumes:
       - distcomp-kafkadata:/var/lib/kafka/data
 
+  redis:
+    image: redis:7.4-alpine
+    container_name: distcomp-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - distcomp-redisdata:/data
+
 volumes:
   distcomp-pgdata:
   distcomp-cassandradata:
   distcomp-kafkadata:
+  distcomp-redisdata:

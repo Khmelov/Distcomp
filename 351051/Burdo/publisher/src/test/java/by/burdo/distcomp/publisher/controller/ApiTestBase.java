@@ -21,7 +21,7 @@ import static io.restassured.RestAssured.given;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ImportTestcontainers(SharedContainers.class)
 @Import(DiscussionClientTestConfig.class)
-abstract class ApiTestBase {
+public abstract class ApiTestBase {
 
     @LocalServerPort
     private int port;

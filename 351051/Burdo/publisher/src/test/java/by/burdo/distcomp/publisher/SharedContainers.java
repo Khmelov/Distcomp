@@ -1,6 +1,7 @@
 package by.burdo.distcomp.publisher;
 
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.kafka.KafkaContainer;
 
@@ -15,9 +16,13 @@ public final class SharedContainers {
     @ServiceConnection
     public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:3.8.1");
 
+    @ServiceConnection(name = "redis")
+    public static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
+
     static {
         POSTGRES.start();
         KAFKA.start();
+        REDIS.start();
     }
 
     private SharedContainers() {

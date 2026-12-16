@@ -12,21 +12,28 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.kafka.KafkaException;
 import org.springframework.kafka.requestreply.KafkaReplyTimeoutException;
 import org.springframework.kafka.requestreply.ReplyingKafkaTemplate;
+import org.springframework.kafka.support.KafkaHeaders;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 /**
  * Talks to the discussion module through Kafka: sends a command to InTopic and waits for the reply in OutTopic.
+ * The reply topic is named in every request because the reply container reads several partitions, and the
+ * template names it only for a container with a single topic or partition.
  */
 public class KafkaDiscussionClient implements DiscussionClient {
 
     private final ReplyingKafkaTemplate<String, PostCommand, PostReply> template;
     private final String inTopic;
+    private final byte[] outTopic;
 
-    public KafkaDiscussionClient(ReplyingKafkaTemplate<String, PostCommand, PostReply> template, String inTopic) {
+    public KafkaDiscussionClient(ReplyingKafkaTemplate<String, PostCommand, PostReply> template, String inTopic,
+                                 String outTopic) {
         this.template = template;
         this.inTopic = inTopic;
+        this.outTopic = outTopic.getBytes(StandardCharsets.UTF_8);
     }
 
     @Override
@@ -77,7 +84,9 @@ public class KafkaDiscussionClient implements DiscussionClient {
     }
 
     private PostReply request(PostCommand command) {
-        PostReply reply = sendAndAwait(new ProducerRecord<>(inTopic, command.partitionKey(), command));
+        ProducerRecord<String, PostCommand> record = new ProducerRecord<>(inTopic, command.partitionKey(), command);
+        record.headers().add(KafkaHeaders.REPLY_TOPIC, outTopic);
+        PostReply reply = sendAndAwait(record);
         if (reply.failed()) {
             throw new RemoteServiceException(HttpStatusCode.valueOf(reply.status()), reply.error());
         }

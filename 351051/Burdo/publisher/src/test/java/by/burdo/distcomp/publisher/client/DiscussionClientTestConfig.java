@@ -9,7 +9,7 @@ public class DiscussionClientTestConfig {
 
     @Bean
     @Primary
-    public DiscussionClient inMemoryDiscussionClient() {
+    public InMemoryDiscussionClient inMemoryDiscussionClient() {
         return new InMemoryDiscussionClient();
     }
 }

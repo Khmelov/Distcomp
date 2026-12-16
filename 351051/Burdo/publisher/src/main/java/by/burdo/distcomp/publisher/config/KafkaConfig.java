@@ -5,16 +5,19 @@ import by.burdo.distcomp.publisher.client.kafka.KafkaDiscussionClient;
 import by.burdo.distcomp.publisher.client.kafka.PostCommand;
 import by.burdo.distcomp.publisher.client.kafka.PostReply;
 import org.apache.kafka.clients.admin.NewTopic;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.config.TopicBuilder;
+import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.listener.ConcurrentMessageListenerContainer;
 import org.springframework.kafka.requestreply.ReplyingKafkaTemplate;
+import org.springframework.kafka.support.TopicPartitionOffset;
+import org.springframework.kafka.support.TopicPartitionOffset.SeekPosition;
 
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 @Configuration
 public class KafkaConfig {
@@ -36,12 +39,20 @@ public class KafkaConfig {
     }
 
     /**
-     * Every publisher instance reads all replies with its own consumer group and keeps only those it waits for.
+     * Every publisher instance reads all replies and keeps only those it waits for. The partitions of OutTopic are
+     * assigned directly instead of through a consumer group: a new group would wait for a rebalance (3 s by
+     * default) before the first reply could arrive, and requests sent meanwhile would time out.
      */
     @Bean
     public ConcurrentMessageListenerContainer<String, PostReply> postRepliesContainer(
-            ConcurrentKafkaListenerContainerFactory<String, PostReply> factory, PostKafkaProperties properties) {
-        ConcurrentMessageListenerContainer<String, PostReply> container = factory.createContainer(properties.outTopic());
+            ConcurrentKafkaListenerContainerFactory<String, PostReply> factory, KafkaAdmin kafkaAdmin,
+            NewTopic outTopic) {
+        kafkaAdmin.createOrModifyTopics(outTopic);
+        int partitions = kafkaAdmin.describeTopics(outTopic.name()).get(outTopic.name()).partitions().size();
+        TopicPartitionOffset[] replyPartitions = IntStream.range(0, partitions)
+                .mapToObj(partition -> new TopicPartitionOffset(outTopic.name(), partition, SeekPosition.END))
+                .toArray(TopicPartitionOffset[]::new);
+        ConcurrentMessageListenerContainer<String, PostReply> container = factory.createContainer(replyPartitions);
         container.getContainerProperties().setGroupId("publisher-replies-" + UUID.randomUUID());
         return container;
     }
@@ -61,21 +72,6 @@ public class KafkaConfig {
     @Bean
     public DiscussionClient discussionClient(ReplyingKafkaTemplate<String, PostCommand, PostReply> template,
                                              PostKafkaProperties properties) {
-        return new KafkaDiscussionClient(template, properties.inTopic());
-    }
-
-    /**
-     * Replies are only received once OutTopic partitions are assigned, so the application waits for that before
-     * it starts serving requests.
-     */
-    @Bean
-    public ApplicationRunner awaitReplyTopicAssignment(ReplyingKafkaTemplate<String, PostCommand, PostReply> template,
-                                                       PostKafkaProperties properties) {
-        return args -> {
-            if (!template.waitForAssignment(properties.startupTimeout())) {
-                throw new IllegalStateException("Reply topic " + properties.outTopic() + " was not assigned within "
-                        + properties.startupTimeout());
-            }
-        };
+        return new KafkaDiscussionClient(template, properties.inTopic(), properties.outTopic());
     }
 }

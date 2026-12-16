@@ -19,8 +19,12 @@ import by.burdo.distcomp.publisher.model.Sticker;
 import by.burdo.distcomp.publisher.repository.EditorRepository;
 import by.burdo.distcomp.publisher.repository.NewsRepository;
 import by.burdo.distcomp.publisher.repository.specification.NewsSpecifications;
+import by.burdo.distcomp.publisher.cache.CacheEvictor;
+import by.burdo.distcomp.publisher.cache.CacheNames;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,10 +51,12 @@ public class NewsService {
     private final NewsMapper newsMapper;
     private final EditorMapper editorMapper;
     private final StickerMapper stickerMapper;
+    private final CacheEvictor cacheEvictor;
 
     public NewsService(NewsRepository newsRepository, EditorRepository editorRepository,
                        StickerService stickerService, PostService postService,
-                       NewsMapper newsMapper, EditorMapper editorMapper, StickerMapper stickerMapper) {
+                       NewsMapper newsMapper, EditorMapper editorMapper, StickerMapper stickerMapper,
+                       CacheEvictor cacheEvictor) {
         this.newsRepository = newsRepository;
         this.editorRepository = editorRepository;
         this.stickerService = stickerService;
@@ -58,6 +64,7 @@ public class NewsService {
         this.newsMapper = newsMapper;
         this.editorMapper = editorMapper;
         this.stickerMapper = stickerMapper;
+        this.cacheEvictor = cacheEvictor;
     }
 
     @Transactional(readOnly = true)
@@ -69,10 +76,12 @@ public class NewsService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.NEWS, key = "#id")
     public NewsResponseTo findById(Long id) {
         return newsMapper.toResponse(getExisting(id));
     }
 
+    @CachePut(cacheNames = CacheNames.NEWS, key = "#result.id()")
     public NewsResponseTo create(@NotNull @Valid NewsRequestTo request) {
         Editor editor = getReferencedEditor(request.editorId());
         ensureTitleIsUnique(request.title(), null);
@@ -85,6 +94,7 @@ public class NewsService {
         return newsMapper.toResponse(newsRepository.save(news));
     }
 
+    @CachePut(cacheNames = CacheNames.NEWS, key = "#id")
     public NewsResponseTo update(@NotNull Long id, @NotNull @Valid NewsRequestTo request) {
         News news = getExisting(id);
         Editor editor = getReferencedEditor(request.editorId());
@@ -102,6 +112,7 @@ public class NewsService {
     }
 
     public void delete(Long id) {
+        cacheEvictor.evict(CacheNames.NEWS, id);
         deleteWithUnusedStickers(getExisting(id));
     }
 
@@ -132,6 +143,7 @@ public class NewsService {
         postService.deleteByNewsId(news.getId());
         newsRepository.delete(news);
         newsRepository.flush();
+        cacheEvictor.evict(CacheNames.NEWS, news.getId());
         stickerService.deleteUnused(stickers);
     }
 

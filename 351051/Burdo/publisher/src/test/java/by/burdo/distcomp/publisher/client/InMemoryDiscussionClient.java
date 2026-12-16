@@ -18,6 +18,21 @@ import java.util.concurrent.ConcurrentHashMap;
 public class InMemoryDiscussionClient implements DiscussionClient {
 
     private final Map<Long, PostResponseTo> posts = new ConcurrentHashMap<>();
+    private volatile PostState moderationResult = PostState.APPROVE;
+
+    /**
+     * State that created and updated posts get, as if moderation had produced it.
+     */
+    public void setModerationResult(PostState moderationResult) {
+        this.moderationResult = moderationResult;
+    }
+
+    /**
+     * Changes a post behind the publisher's back, the way a direct write to the discussion module does.
+     */
+    public void overwrite(PostResponseTo post) {
+        posts.put(post.id(), post);
+    }
 
     @Override
     public List<PostResponseTo> findAll() {
@@ -40,7 +55,7 @@ public class InMemoryDiscussionClient implements DiscussionClient {
 
     @Override
     public PostResponseTo create(Long id, PostRequestTo request) {
-        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content(), PostState.APPROVE);
+        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content(), moderationResult);
         posts.put(id, post);
         return post;
     }
@@ -48,7 +63,7 @@ public class InMemoryDiscussionClient implements DiscussionClient {
     @Override
     public PostResponseTo update(Long id, PostRequestTo request) {
         findById(id);
-        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content(), PostState.APPROVE);
+        PostResponseTo post = new PostResponseTo(id, request.newsId(), request.content(), moderationResult);
         posts.put(id, post);
         return post;
     }

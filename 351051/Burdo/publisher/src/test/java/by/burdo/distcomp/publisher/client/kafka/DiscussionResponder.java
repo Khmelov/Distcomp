@@ -23,7 +23,9 @@ public class DiscussionResponder {
 
     private final Map<String, Set<Integer>> partitionsByKey = new ConcurrentHashMap<>();
 
-    @KafkaListener(topics = "${app.kafka.in-topic}", groupId = "test-discussion",
+    static final String LISTENER_ID = "discussion-responder";
+
+    @KafkaListener(id = LISTENER_ID, topics = "${app.kafka.in-topic}", groupId = "test-discussion",
             containerFactory = "responderContainerFactory",
             properties = "spring.json.value.default.type=by.burdo.distcomp.publisher.client.kafka.PostCommand")
     @SendTo

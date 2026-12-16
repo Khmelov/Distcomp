@@ -7,6 +7,7 @@ import by.burdo.distcomp.publisher.dto.response.PostResponseTo;
 import by.burdo.distcomp.publisher.dto.response.PostState;
 import by.burdo.distcomp.publisher.exception.DiscussionTimeoutException;
 import by.burdo.distcomp.publisher.exception.RemoteServiceException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,7 +18,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.listener.MessageListenerContainer;
+
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,6 +56,19 @@ class KafkaDiscussionClientTest {
 
     @Autowired
     private DiscussionResponder responder;
+
+    @Autowired
+    private KafkaListenerEndpointRegistry listenerRegistry;
+
+    @BeforeEach
+    void waitUntilResponderListens() throws InterruptedException {
+        MessageListenerContainer container = listenerRegistry.getListenerContainer(DiscussionResponder.LISTENER_ID);
+        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        while (container.getAssignedPartitions() == null || container.getAssignedPartitions().isEmpty()) {
+            assertThat(System.nanoTime()).as("responder partitions assigned").isLessThan(deadline);
+            Thread.sleep(50);
+        }
+    }
 
     @Test
     void createSendsPostAndReturnsModeratedReply() {

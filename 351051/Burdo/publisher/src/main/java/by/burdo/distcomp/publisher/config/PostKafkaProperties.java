@@ -6,5 +6,5 @@ import java.time.Duration;
 
 @ConfigurationProperties(prefix = "app.kafka")
 public record PostKafkaProperties(String inTopic, String outTopic, int partitions, int replicas,
-                              Duration replyTimeout, Duration startupTimeout) {
+                                  Duration replyTimeout) {
 }

@@ -7,8 +7,12 @@ import by.burdo.distcomp.publisher.exception.EntityNotFoundException;
 import by.burdo.distcomp.publisher.mapper.EditorMapper;
 import by.burdo.distcomp.publisher.model.Editor;
 import by.burdo.distcomp.publisher.repository.EditorRepository;
+import by.burdo.distcomp.publisher.cache.CacheNames;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,16 +43,19 @@ public class EditorService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.EDITORS, key = "#id")
     public EditorResponseTo findById(Long id) {
         return editorMapper.toResponse(getExisting(id));
     }
 
+    @CachePut(cacheNames = CacheNames.EDITORS, key = "#result.id()")
     public EditorResponseTo create(@NotNull @Valid EditorRequestTo request) {
         ensureLoginIsUnique(request.login(), null);
         Editor editor = editorMapper.toEntity(request);
         return editorMapper.toResponse(editorRepository.save(editor));
     }
 
+    @CachePut(cacheNames = CacheNames.EDITORS, key = "#id")
     public EditorResponseTo update(@NotNull Long id, @NotNull @Valid EditorRequestTo request) {
         Editor editor = getExisting(id);
         ensureLoginIsUnique(request.login(), id);
@@ -56,6 +63,7 @@ public class EditorService {
         return editorMapper.toResponse(editorRepository.save(editor));
     }
 
+    @CacheEvict(cacheNames = CacheNames.EDITORS, key = "#id", beforeInvocation = true)
     public void delete(Long id) {
         Editor editor = getExisting(id);
         newsService.deleteByEditorId(id);
