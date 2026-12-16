@@ -1,0 +1,27 @@
+server:
+  port: 24110
+
+spring:
+  application:
+    name: publisher
+  profiles:
+    active: jpa                     # inmemory — режим Task310, jpa — режим Task320
+  datasource:
+    url: jdbc:postgresql://localhost:5432/distcomp?currentSchema=distcomp
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: distcomp
+        format_sql: true
+    open-in-view: false
+  jackson:
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    org.hibernate.SQL: info
