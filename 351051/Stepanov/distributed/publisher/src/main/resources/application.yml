@@ -1,0 +1,52 @@
+server:
+  port: 24110
+
+spring:
+  application:
+    name: publisher
+  profiles:
+    active: jpa                    # inmemory | jpa; дополнительно kafka, redis
+  datasource:
+    url: jdbc:postgresql://localhost:5432/distcomp?currentSchema=distcomp
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        default_schema: distcomp
+    open-in-view: false
+  data:
+    redis:                          # Task350
+      host: localhost
+      port: 6379
+      timeout: 2s
+  kafka:                            # Task340
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: publisher
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: by.bsuir.distcomp.publisher.kafka.ModerationMessage
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  jackson:
+    default-property-inclusion: non_null
+
+publisher:
+  kafka:
+    in-topic: InTopic
+    out-topic: OutTopic
+    group-id: publisher
+
+logging:
+  level:
+    by.bsuir.distcomp: info

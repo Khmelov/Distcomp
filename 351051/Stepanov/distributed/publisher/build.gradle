@@ -1,0 +1,8 @@
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'   // Task350
+    implementation 'org.springframework.boot:spring-boot-starter-cache'        // Task350
+    implementation 'org.springframework.kafka:spring-kafka'                    // Task340
+    runtimeOnly    'org.postgresql:postgresql'
+    testImplementation 'com.h2database:h2'
+}
