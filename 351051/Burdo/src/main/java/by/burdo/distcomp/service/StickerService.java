@@ -5,23 +5,25 @@ import by.burdo.distcomp.dto.response.StickerResponseTo;
 import by.burdo.distcomp.exception.DuplicateValueException;
 import by.burdo.distcomp.exception.EntityNotFoundException;
 import by.burdo.distcomp.mapper.StickerMapper;
-import by.burdo.distcomp.model.BaseEntity;
 import by.burdo.distcomp.model.Sticker;
 import by.burdo.distcomp.repository.NewsRepository;
 import by.burdo.distcomp.repository.StickerRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @Validated
+@Transactional
 public class StickerService {
 
     static final String ENTITY_NAME = "Sticker";
@@ -37,10 +39,12 @@ public class StickerService {
         this.stickerMapper = stickerMapper;
     }
 
-    public List<StickerResponseTo> findAll() {
-        return stickerMapper.toResponseList(stickerRepository.findAll());
+    @Transactional(readOnly = true)
+    public List<StickerResponseTo> findAll(Pageable pageable) {
+        return stickerMapper.toResponseList(stickerRepository.findAll(pageable).getContent());
     }
 
+    @Transactional(readOnly = true)
     public StickerResponseTo findById(Long id) {
         return stickerMapper.toResponse(getExisting(id));
     }
@@ -59,33 +63,23 @@ public class StickerService {
     }
 
     public void delete(Long id) {
-        getExisting(id);
-        newsRepository.findByStickerId(id)
-                .forEach(news -> news.removeStickerId(id));
-        stickerRepository.deleteById(id);
+        stickerRepository.delete(getExisting(id));
     }
 
-    public List<StickerResponseTo> findAllByIds(Collection<Long> ids) {
-        return stickerMapper.toResponseList(stickerRepository.findAllById(ids));
-    }
-
-    public Set<Long> findIdsByNames(Collection<String> names) {
-        return names.stream()
-                .map(stickerRepository::findByName)
-                .flatMap(Optional::stream)
-                .map(BaseEntity::getId)
-                .collect(Collectors.toSet());
-    }
-
-    public Set<Long> resolveIdsByNames(Collection<String> names) {
+    Set<Sticker> resolveByNames(Collection<String> names) {
         if (names == null) {
-            return Set.of();
+            return new HashSet<>();
         }
         return names.stream()
                 .distinct()
                 .map(name -> stickerRepository.findByName(name).orElseGet(() -> createByName(name)))
-                .map(BaseEntity::getId)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    void deleteUnused(Collection<Sticker> stickers) {
+        stickers.stream()
+                .filter(sticker -> !newsRepository.existsByStickersId(sticker.getId()))
+                .forEach(stickerRepository::delete);
     }
 
     private Sticker createByName(String name) {

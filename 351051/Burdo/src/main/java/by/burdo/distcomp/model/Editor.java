@@ -1,10 +1,24 @@
 package by.burdo.distcomp.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+
+
+@Entity
+@Table(name = "tbl_editor")
 public class Editor extends BaseEntity {
 
+    @Column(name = "login", nullable = false, unique = true, length = 64)
     private String login;
+
+    @Column(name = "password", nullable = false, length = 128)
     private String password;
+
+    @Column(name = "firstname", nullable = false, length = 64)
     private String firstname;
+
+    @Column(name = "lastname", nullable = false, length = 64)
     private String lastname;
 
     public String getLogin() {

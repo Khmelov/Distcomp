@@ -3,6 +3,7 @@ package by.burdo.distcomp.controller;
 import by.burdo.distcomp.dto.request.EditorRequestTo;
 import by.burdo.distcomp.dto.response.EditorResponseTo;
 import by.burdo.distcomp.service.EditorService;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,8 +28,8 @@ public class EditorController {
     }
 
     @GetMapping
-    public List<EditorResponseTo> findAll() {
-        return editorService.findAll();
+    public List<EditorResponseTo> findAll(Pageable pageable) {
+        return editorService.findAll(pageable);
     }
 
     @GetMapping("/{id}")

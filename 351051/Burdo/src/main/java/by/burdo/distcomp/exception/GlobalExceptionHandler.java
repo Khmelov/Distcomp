@@ -4,6 +4,9 @@ import by.burdo.distcomp.dto.response.ErrorResponseTo;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -35,10 +38,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             HttpMessageNotReadableException.class,
             MethodArgumentTypeMismatchException.class,
-            BindException.class
+            BindException.class,
+            PropertyReferenceException.class,
+            InvalidDataAccessApiUsageException.class
     })
     public ResponseEntity<ErrorResponseTo> handleMalformedRequest(Exception exception) {
         return buildResponse(ErrorCode.MALFORMED_REQUEST, "Malformed request: " + exception.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponseTo> handleDataIntegrityViolation(DataIntegrityViolationException exception) {
+        return buildResponse(ErrorCode.CONSTRAINT_VIOLATION, "Data integrity constraint violated");
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

@@ -3,6 +3,7 @@ package by.burdo.distcomp.controller;
 import by.burdo.distcomp.dto.request.StickerRequestTo;
 import by.burdo.distcomp.dto.response.StickerResponseTo;
 import by.burdo.distcomp.service.StickerService;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,8 +28,8 @@ public class StickerController {
     }
 
     @GetMapping
-    public List<StickerResponseTo> findAll() {
-        return stickerService.findAll();
+    public List<StickerResponseTo> findAll(Pageable pageable) {
+        return stickerService.findAll(pageable);
     }
 
     @GetMapping("/{id}")

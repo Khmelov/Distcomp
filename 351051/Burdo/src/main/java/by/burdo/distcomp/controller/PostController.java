@@ -3,6 +3,7 @@ package by.burdo.distcomp.controller;
 import by.burdo.distcomp.dto.request.PostRequestTo;
 import by.burdo.distcomp.dto.response.PostResponseTo;
 import by.burdo.distcomp.service.PostService;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,8 +28,8 @@ public class PostController {
     }
 
     @GetMapping
-    public List<PostResponseTo> findAll() {
-        return postService.findAll();
+    public List<PostResponseTo> findAll(Pageable pageable) {
+        return postService.findAll(pageable);
     }
 
     @GetMapping("/{id}")

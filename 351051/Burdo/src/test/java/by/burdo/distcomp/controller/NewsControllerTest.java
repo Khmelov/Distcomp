@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
@@ -86,6 +87,47 @@ class NewsControllerTest extends ApiTestBase {
                 .then().statusCode(404)
                 .body("errorCode", equalTo(40401));
         given().when().get("/posts/{id}", postId).then().statusCode(404);
+    }
+
+    @Test
+    void deleteRemovesStickersThatAreNoLongerUsed() {
+        String sharedName = unique("s");
+        String exclusiveName = unique("s");
+        long editorId = createEditor();
+        long newsId = createNews(editorId, List.of(sharedName, exclusiveName));
+        createNews(editorId, List.of(sharedName));
+
+        given().when().delete("/news/{id}", newsId).then().statusCode(204);
+
+        given().when().get("/stickers")
+                .then().statusCode(200)
+                .body("name", hasItem(sharedName))
+                .body("name", not(hasItem(exclusiveName)));
+    }
+
+    @Test
+    void findAllSupportsPaginationAndSorting() {
+        long editorId = createEditor();
+        createNews(editorId);
+        createNews(editorId);
+        long newest = createNews(editorId);
+
+        List<Integer> ids = given().queryParam("page", 0).queryParam("size", 2).queryParam("sort", "id,desc")
+                .when().get("/news")
+                .then().statusCode(200)
+                .body("$", hasSize(2))
+                .extract().jsonPath().getList("id", Integer.class);
+
+        assertThat(ids.get(0)).isEqualTo((int) newest);
+        assertThat(ids.get(0)).isGreaterThan(ids.get(1));
+    }
+
+    @Test
+    void findAllWithUnknownSortPropertyReturnsBadRequest() {
+        given().queryParam("sort", "unknown")
+                .when().get("/news")
+                .then().statusCode(400)
+                .body("errorCode", equalTo(40002));
     }
 
     @Test

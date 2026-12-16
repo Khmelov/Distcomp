@@ -9,13 +9,16 @@ import by.burdo.distcomp.model.Editor;
 import by.burdo.distcomp.repository.EditorRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
 @Service
 @Validated
+@Transactional
 public class EditorService {
 
     static final String ENTITY_NAME = "Editor";
@@ -30,10 +33,12 @@ public class EditorService {
         this.editorMapper = editorMapper;
     }
 
-    public List<EditorResponseTo> findAll() {
-        return editorMapper.toResponseList(editorRepository.findAll());
+    @Transactional(readOnly = true)
+    public List<EditorResponseTo> findAll(Pageable pageable) {
+        return editorMapper.toResponseList(editorRepository.findAll(pageable).getContent());
     }
 
+    @Transactional(readOnly = true)
     public EditorResponseTo findById(Long id) {
         return editorMapper.toResponse(getExisting(id));
     }
@@ -52,9 +57,9 @@ public class EditorService {
     }
 
     public void delete(Long id) {
-        getExisting(id);
+        Editor editor = getExisting(id);
         newsService.deleteByEditorId(id);
-        editorRepository.deleteById(id);
+        editorRepository.delete(editor);
     }
 
     private Editor getExisting(Long id) {

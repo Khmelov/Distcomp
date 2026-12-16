@@ -5,11 +5,11 @@ import by.burdo.distcomp.model.News;
 import java.util.List;
 import java.util.Optional;
 
-public interface NewsRepository extends CrudRepository<News> {
+public interface NewsRepository extends BaseRepository<News> {
 
     Optional<News> findByTitle(String title);
 
     List<News> findByEditorId(Long editorId);
 
-    List<News> findByStickerId(Long stickerId);
+    boolean existsByStickersId(Long stickerId);
 }

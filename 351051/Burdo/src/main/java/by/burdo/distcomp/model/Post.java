@@ -1,16 +1,29 @@
 package by.burdo.distcomp.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "tbl_post")
 public class Post extends BaseEntity {
 
-    private Long newsId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "news_id", nullable = false)
+    private News news;
+
+    @Column(name = "content", nullable = false, length = 2048)
     private String content;
 
-    public Long getNewsId() {
-        return newsId;
+    public News getNews() {
+        return news;
     }
 
-    public void setNewsId(Long newsId) {
-        this.newsId = newsId;
+    public void setNews(News news) {
+        this.news = news;
     }
 
     public String getContent() {

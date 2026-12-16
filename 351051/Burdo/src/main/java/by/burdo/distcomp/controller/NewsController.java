@@ -7,6 +7,7 @@ import by.burdo.distcomp.dto.response.NewsResponseTo;
 import by.burdo.distcomp.dto.response.PostResponseTo;
 import by.burdo.distcomp.dto.response.StickerResponseTo;
 import by.burdo.distcomp.service.NewsService;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,8 +33,8 @@ public class NewsController {
     }
 
     @GetMapping
-    public List<NewsResponseTo> findAll(@ModelAttribute NewsSearchFilter filter) {
-        return newsService.findAll(filter);
+    public List<NewsResponseTo> findAll(@ModelAttribute NewsSearchFilter filter, Pageable pageable) {
+        return newsService.findAll(filter, pageable);
     }
 
     @GetMapping("/{id}")

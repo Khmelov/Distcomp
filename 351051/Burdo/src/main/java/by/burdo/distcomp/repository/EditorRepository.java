@@ -4,7 +4,7 @@ import by.burdo.distcomp.model.Editor;
 
 import java.util.Optional;
 
-public interface EditorRepository extends CrudRepository<Editor> {
+public interface EditorRepository extends BaseRepository<Editor> {
 
     Optional<Editor> findByLogin(String login);
 }

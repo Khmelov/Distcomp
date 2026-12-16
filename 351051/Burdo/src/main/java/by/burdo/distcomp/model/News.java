@@ -1,24 +1,51 @@
 package by.burdo.distcomp.model;
 
-import java.time.LocalDateTime;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "tbl_news")
 public class News extends BaseEntity {
 
-    private Long editorId;
-    private String title;
-    private String content;
-    private LocalDateTime created;
-    private LocalDateTime modified;
-    private final Set<Long> stickerIds = ConcurrentHashMap.newKeySet();
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "editor_id", nullable = false)
+    private Editor editor;
 
-    public Long getEditorId() {
-        return editorId;
+    @Column(name = "title", nullable = false, unique = true, length = 64)
+    private String title;
+
+    @Column(name = "content", nullable = false, length = 2048)
+    private String content;
+
+    @Column(name = "created", nullable = false)
+    private LocalDateTime created;
+
+    @Column(name = "modified", nullable = false)
+    private LocalDateTime modified;
+
+    @ManyToMany
+    @JoinTable(
+            name = "tbl_news_sticker",
+            joinColumns = @JoinColumn(name = "news_id"),
+            inverseJoinColumns = @JoinColumn(name = "sticker_id"))
+    private Set<Sticker> stickers = new HashSet<>();
+
+    public Editor getEditor() {
+        return editor;
     }
 
-    public void setEditorId(Long editorId) {
-        this.editorId = editorId;
+    public void setEditor(Editor editor) {
+        this.editor = editor;
     }
 
     public String getTitle() {
@@ -53,16 +80,11 @@ public class News extends BaseEntity {
         this.modified = modified;
     }
 
-    public Set<Long> getStickerIds() {
-        return Set.copyOf(stickerIds);
+    public Set<Sticker> getStickers() {
+        return stickers;
     }
 
-    public void replaceStickerIds(Set<Long> ids) {
-        stickerIds.clear();
-        stickerIds.addAll(ids);
-    }
-
-    public void removeStickerId(Long stickerId) {
-        stickerIds.remove(stickerId);
+    public void setStickers(Set<Sticker> stickers) {
+        this.stickers = stickers;
     }
 }

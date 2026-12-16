@@ -1,6 +1,21 @@
 server:
   port: 24110
 
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres
+    username: postgres
+    password: postgres
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: distcomp
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+
 app:
   default-editor:
     login: masha.burdo@gmail.com
