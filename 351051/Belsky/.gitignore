@@ -1,0 +1,9 @@
+target/
+.idea/
+*.iml
+*.jar
+*.class
+*.log
+*.pdf
+*.docx
+.DS_Store
