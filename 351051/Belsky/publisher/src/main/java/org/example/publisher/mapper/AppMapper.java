@@ -22,17 +22,22 @@ public interface AppMapper {
 
     EditorResponseTo toDto(Editor entity);
 
+    @Mapping(target = "editor", ignore = true)
+    @Mapping(target = "labels", ignore = true)
     @Mapping(target = "created", ignore = true)
     @Mapping(target = "modified", ignore = true)
     Issue toEntity(IssueRequestTo dto);
 
+    @Mapping(target = "editorId", source = "editor.id")
     IssueResponseTo toDto(Issue entity);
 
     Label toEntity(LabelRequestTo dto);
 
     LabelResponseTo toDto(Label entity);
 
+    @Mapping(target = "issue", ignore = true)
     Message toEntity(MessageRequestTo dto);
 
+    @Mapping(target = "issueId", source = "issue.id")
     MessageResponseTo toDto(Message entity);
 }

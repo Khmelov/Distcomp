@@ -3,6 +3,8 @@ package org.example.publisher.controller;
 import org.example.publisher.dto.EditorRequestTo;
 import org.example.publisher.dto.EditorResponseTo;
 import org.example.publisher.service.EditorService;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,8 +20,8 @@ public class EditorController {
     }
 
     @GetMapping
-    public List<EditorResponseTo> list() {
-        return svc.findAll();
+    public List<EditorResponseTo> list(@PageableDefault(size = 1000) Pageable pageable) {
+        return svc.findAll(pageable);
     }
 
     @GetMapping("/{id}")

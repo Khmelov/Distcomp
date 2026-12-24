@@ -6,9 +6,11 @@ import org.example.publisher.dto.LabelResponseTo;
 import org.example.publisher.exception.ApiException;
 import org.example.publisher.mapper.AppMapper;
 import org.example.publisher.model.Label;
-import org.example.publisher.repository.CrudRepository;
+import org.example.publisher.repository.LabelRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
@@ -17,32 +19,39 @@ import java.util.List;
 @Validated
 public class LabelService {
 
-    private final CrudRepository<Label> labelRepository;
+    private final LabelRepository labelRepository;
     private final AppMapper mapper;
 
-    public LabelService(CrudRepository<Label> labelRepository, AppMapper mapper) {
+    public LabelService(LabelRepository labelRepository, AppMapper mapper) {
         this.labelRepository = labelRepository;
         this.mapper = mapper;
     }
 
-    public List<LabelResponseTo> findAll() {
-        return labelRepository.findAll().stream()
+    @Transactional(readOnly = true)
+    public List<LabelResponseTo> findAll(Pageable pageable) {
+        return labelRepository.findAll(pageable).stream()
                 .map(mapper::toDto)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public LabelResponseTo findById(Long id) {
         Label label = labelRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, 40403, "Label not found"));
         return mapper.toDto(label);
     }
 
+    @Transactional
     public LabelResponseTo create(@Valid LabelRequestTo dto) {
-        checkNameUnique(dto.name(), null);
-        Label saved = labelRepository.save(mapper.toEntity(dto));
-        return mapper.toDto(saved);
+        if (labelRepository.existsByName(dto.name())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, 40303, "Label name already exists");
+        }
+        Label entity = mapper.toEntity(dto);
+        entity.setId(null);
+        return mapper.toDto(labelRepository.save(entity));
     }
 
+    @Transactional
     public LabelResponseTo update(Long id, @Valid LabelRequestTo dto) {
         if (id == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, 40001, "Label id is required");
@@ -50,23 +59,19 @@ public class LabelService {
         if (!labelRepository.existsById(id)) {
             throw new ApiException(HttpStatus.NOT_FOUND, 40403, "Label not found");
         }
-        checkNameUnique(dto.name(), id);
+        if (labelRepository.existsByNameAndIdNot(dto.name(), id)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, 40303, "Label name already exists");
+        }
         Label entity = mapper.toEntity(dto);
         entity.setId(id);
-        return mapper.toDto(labelRepository.update(entity));
+        return mapper.toDto(labelRepository.save(entity));
     }
 
+    @Transactional
     public void delete(Long id) {
-        if (!labelRepository.deleteById(id)) {
+        if (!labelRepository.existsById(id)) {
             throw new ApiException(HttpStatus.NOT_FOUND, 40403, "Label not found");
         }
-    }
-
-    private void checkNameUnique(String name, Long currentId) {
-        for (Label item : labelRepository.findAll()) {
-            if (item.getName().equals(name) && !item.getId().equals(currentId)) {
-                throw new ApiException(HttpStatus.FORBIDDEN, 40303, "Label name already exists");
-            }
-        }
+        labelRepository.deleteById(id);
     }
 }

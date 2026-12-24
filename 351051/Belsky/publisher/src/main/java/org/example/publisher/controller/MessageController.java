@@ -3,6 +3,8 @@ package org.example.publisher.controller;
 import org.example.publisher.dto.MessageRequestTo;
 import org.example.publisher.dto.MessageResponseTo;
 import org.example.publisher.service.MessageService;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,8 +20,8 @@ public class MessageController {
     }
 
     @GetMapping
-    public List<MessageResponseTo> list() {
-        return svc.findAll();
+    public List<MessageResponseTo> list(@PageableDefault(size = 1000) Pageable pageable) {
+        return svc.findAll(pageable);
     }
 
     @GetMapping("/{id}")
