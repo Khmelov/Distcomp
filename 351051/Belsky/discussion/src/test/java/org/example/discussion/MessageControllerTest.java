@@ -38,6 +38,7 @@ class MessageControllerTest {
 
         MvcResult result = mvc.perform(post("/api/v1.0/messages").contentType(MediaType.APPLICATION_JSON).content(createBody))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.state").value("APPROVE"))
                 .andReturn();
         JsonNode node = json.readTree(result.getResponse().getContentAsString());
         long id = node.get("id").asLong();
@@ -53,7 +54,8 @@ class MessageControllerTest {
 
         mvc.perform(get("/api/v1.0/messages/" + id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").value("Hello message"));
+                .andExpect(jsonPath("$.content").value("Hello message"))
+                .andExpect(jsonPath("$.state").value("APPROVE"));
 
         mvc.perform(put("/api/v1.0/messages").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
                         "id", id,
@@ -65,10 +67,10 @@ class MessageControllerTest {
 
         mvc.perform(put("/api/v1.0/messages/" + id).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
                         "issueId", 1,
-                        "content", "Updated message"
+                        "content", "Updated spam message"
                 ))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").value("Updated message"));
+                .andExpect(jsonPath("$.state").value("DECLINE"));
 
         mvc.perform(delete("/api/v1.0/messages/" + id))
                 .andExpect(status().isNoContent());

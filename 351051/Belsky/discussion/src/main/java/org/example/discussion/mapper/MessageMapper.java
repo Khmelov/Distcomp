@@ -10,6 +10,7 @@ import org.mapstruct.Mapping;
 public interface MessageMapper {
 
     @Mapping(target = "country", ignore = true)
+    @Mapping(target = "state", ignore = true)
     Message toEntity(MessageRequestTo dto);
 
     MessageResponseTo toDto(Message entity);

@@ -17,6 +17,8 @@ public class Message {
 
     private String content;
 
+    private MessageState state;
+
     public Long getId() {
         return id;
     }
@@ -47,5 +49,13 @@ public class Message {
 
     public void setContent(String content) {
         this.content = content;
+    }
+
+    public MessageState getState() {
+        return state;
+    }
+
+    public void setState(MessageState state) {
+        this.state = state;
     }
 }

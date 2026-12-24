@@ -6,6 +6,7 @@ import org.example.discussion.dto.MessageResponseTo;
 import org.example.discussion.exception.ApiException;
 import org.example.discussion.mapper.MessageMapper;
 import org.example.discussion.model.Message;
+import org.example.discussion.model.MessageState;
 import org.example.discussion.repository.MessageRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,8 +41,11 @@ public class MessageService {
 
     public MessageResponseTo create(@Valid MessageRequestTo dto) {
         Message entity = mapper.toEntity(dto);
-        entity.setId(ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
+        if (entity.getId() == null) {
+            entity.setId(ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
+        }
         entity.setCountry("default");
+        entity.setState(moderate(dto.content()));
         return mapper.toDto(messageRepository.save(entity));
     }
 
@@ -54,6 +58,7 @@ public class MessageService {
         Message entity = mapper.toEntity(dto);
         entity.setId(id);
         entity.setCountry(existing.getCountry());
+        entity.setState(moderate(dto.content()));
         return mapper.toDto(messageRepository.save(entity));
     }
 
@@ -62,5 +67,13 @@ public class MessageService {
             throw new ApiException(HttpStatus.NOT_FOUND, 40404, "Message not found");
         }
         messageRepository.deleteById(id);
+    }
+
+    private MessageState moderate(String content) {
+        String lower = content.toLowerCase();
+        if (lower.contains("spam") || lower.contains("bad")) {
+            return MessageState.DECLINE;
+        }
+        return MessageState.APPROVE;
     }
 }
