@@ -29,12 +29,20 @@ public class IssueService {
     private final EditorRepository editorRepository;
     private final LabelRepository labelRepository;
     private final AppMapper mapper;
+    private final CacheService cache;
 
-    public IssueService(IssueRepository issueRepository, EditorRepository editorRepository, LabelRepository labelRepository, AppMapper mapper) {
+    public IssueService(
+            IssueRepository issueRepository,
+            EditorRepository editorRepository,
+            LabelRepository labelRepository,
+            AppMapper mapper,
+            CacheService cache
+    ) {
         this.issueRepository = issueRepository;
         this.editorRepository = editorRepository;
         this.labelRepository = labelRepository;
         this.mapper = mapper;
+        this.cache = cache;
     }
 
     @Transactional(readOnly = true)
@@ -46,9 +54,15 @@ public class IssueService {
 
     @Transactional(readOnly = true)
     public IssueResponseTo findById(Long id) {
+        IssueResponseTo cached = cache.get(key(id), IssueResponseTo.class);
+        if (cached != null) {
+            return cached;
+        }
         Issue issue = issueRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, 40402, "Issue not found"));
-        return mapper.toDto(issue);
+        IssueResponseTo dto = mapper.toDto(issue);
+        cache.put(key(id), dto);
+        return dto;
     }
 
     @Transactional
@@ -68,7 +82,9 @@ public class IssueService {
         LocalDateTime now = LocalDateTime.now();
         entity.setCreated(now);
         entity.setModified(now);
-        return mapper.toDto(issueRepository.save(entity));
+        IssueResponseTo saved = mapper.toDto(issueRepository.save(entity));
+        cache.put(key(saved.id()), saved);
+        return saved;
     }
 
     @Transactional
@@ -94,7 +110,9 @@ public class IssueService {
         } else {
             entity.setLabels(existing.getLabels());
         }
-        return mapper.toDto(issueRepository.save(entity));
+        IssueResponseTo saved = mapper.toDto(issueRepository.save(entity));
+        cache.put(key(id), saved);
+        return saved;
     }
 
     @Transactional
@@ -106,9 +124,11 @@ public class IssueService {
                 .toList();
         issueRepository.delete(issue);
         issueRepository.flush();
+        cache.evict(key(id));
         for (Long labelId : labelIds) {
             if (!issueRepository.existsByLabelsId(labelId)) {
                 labelRepository.deleteById(labelId);
+                cache.evict("label:" + labelId);
             }
         }
     }
@@ -124,5 +144,9 @@ public class IssueService {
             result.add(label);
         }
         return result;
+    }
+
+    private String key(Long id) {
+        return "issue:" + id;
     }
 }

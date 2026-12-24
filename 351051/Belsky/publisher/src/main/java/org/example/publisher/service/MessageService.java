@@ -29,16 +29,19 @@ public class MessageService {
     private final IssueRepository issueRepository;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
+    private final CacheService cache;
     private final ConcurrentHashMap<String, CompletableFuture<KafkaMessage>> pending = new ConcurrentHashMap<>();
 
     public MessageService(
             IssueRepository issueRepository,
             KafkaTemplate<String, String> kafkaTemplate,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            CacheService cache
     ) {
         this.issueRepository = issueRepository;
         this.kafkaTemplate = kafkaTemplate;
         this.objectMapper = objectMapper;
+        this.cache = cache;
     }
 
     @KafkaListener(topics = "OutTopic", groupId = "${spring.kafka.consumer.group-id}")
@@ -59,8 +62,16 @@ public class MessageService {
     }
 
     public MessageResponseTo findById(Long id) {
+        MessageResponseTo cached = cache.get(key(id), MessageResponseTo.class);
+        if (cached != null) {
+            return cached;
+        }
         KafkaMessage reply = sendAndWait(String.valueOf(id), new KafkaMessage(UUID.randomUUID().toString(), "GET", id, null, null, null, null, null));
-        return reply.response();
+        MessageResponseTo dto = reply.response();
+        if (dto != null) {
+            cache.put(key(id), dto);
+        }
+        return dto;
     }
 
     public MessageResponseTo create(@Valid MessageRequestTo dto) {
@@ -82,11 +93,16 @@ public class MessageService {
             throw new ApiException(HttpStatus.NOT_FOUND, 40402, "Issue not found");
         }
         KafkaMessage reply = sendAndWait(dto.issueId().toString(), new KafkaMessage(UUID.randomUUID().toString(), "PUT", id, dto, null, null, null, null));
-        return reply.response();
+        MessageResponseTo dtoResponse = reply.response();
+        if (dtoResponse != null) {
+            cache.put(key(id), dtoResponse);
+        }
+        return dtoResponse;
     }
 
     public void delete(Long id) {
         sendAndWait(String.valueOf(id), new KafkaMessage(UUID.randomUUID().toString(), "DELETE", id, null, null, null, null, null));
+        cache.evict(key(id));
     }
 
     private void send(String key, KafkaMessage msg) {
@@ -120,5 +136,9 @@ public class MessageService {
         } finally {
             pending.remove(msg.requestId());
         }
+    }
+
+    private String key(Long id) {
+        return "message:" + id;
     }
 }
