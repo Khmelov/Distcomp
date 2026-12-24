@@ -4,79 +4,75 @@ import jakarta.validation.Valid;
 import org.example.publisher.dto.MessageRequestTo;
 import org.example.publisher.dto.MessageResponseTo;
 import org.example.publisher.exception.ApiException;
-import org.example.publisher.mapper.AppMapper;
-import org.example.publisher.model.Message;
 import org.example.publisher.repository.IssueRepository;
-import org.example.publisher.repository.MessageRepository;
-import org.springframework.data.domain.Pageable;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 @Service
 @Validated
 public class MessageService {
 
-    private final MessageRepository messageRepository;
+    private final RestClient restClient;
     private final IssueRepository issueRepository;
-    private final AppMapper mapper;
 
-    public MessageService(MessageRepository messageRepository, IssueRepository issueRepository, AppMapper mapper) {
-        this.messageRepository = messageRepository;
+    public MessageService(
+            IssueRepository issueRepository,
+            @Value("${discussion.url:http://localhost:24130/api/v1.0/messages}") String url
+    ) {
         this.issueRepository = issueRepository;
-        this.mapper = mapper;
+        this.restClient = RestClient.create(url);
     }
 
-    @Transactional(readOnly = true)
-    public List<MessageResponseTo> findAll(Pageable pageable) {
-        return messageRepository.findAll(pageable).stream()
-                .map(mapper::toDto)
-                .toList();
+    public List<MessageResponseTo> findAll() {
+        return call(() -> restClient.get().retrieve().body(new ParameterizedTypeReference<>() {
+        }));
     }
 
-    @Transactional(readOnly = true)
     public MessageResponseTo findById(Long id) {
-        Message message = messageRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, 40404, "Message not found"));
-        return mapper.toDto(message);
+        return call(() -> restClient.get().uri("/{id}", id).retrieve().body(MessageResponseTo.class));
     }
 
-    @Transactional
     public MessageResponseTo create(@Valid MessageRequestTo dto) {
         if (!issueRepository.existsById(dto.issueId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, 40402, "Issue not found");
         }
-        Message entity = mapper.toEntity(dto);
-        entity.setId(null);
-        entity.setIssue(issueRepository.getReferenceById(dto.issueId()));
-        return mapper.toDto(messageRepository.save(entity));
+        return call(() -> restClient.post().body(dto).retrieve().body(MessageResponseTo.class));
     }
 
-    @Transactional
     public MessageResponseTo update(Long id, @Valid MessageRequestTo dto) {
         if (id == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, 40001, "Message id is required");
         }
-        if (!messageRepository.existsById(id)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, 40404, "Message not found");
-        }
         if (!issueRepository.existsById(dto.issueId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, 40402, "Issue not found");
         }
-        Message entity = mapper.toEntity(dto);
-        entity.setId(id);
-        entity.setIssue(issueRepository.getReferenceById(dto.issueId()));
-        return mapper.toDto(messageRepository.save(entity));
+        return call(() -> restClient.put().uri("/{id}", id).body(dto).retrieve().body(MessageResponseTo.class));
     }
 
-    @Transactional
     public void delete(Long id) {
-        if (!messageRepository.existsById(id)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, 40404, "Message not found");
+        call(() -> {
+            restClient.delete().uri("/{id}", id).retrieve().toBodilessEntity();
+            return null;
+        });
+    }
+
+    private <T> T call(Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (RestClientResponseException ex) {
+            HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+            if (status == null) {
+                status = HttpStatus.INTERNAL_SERVER_ERROR;
+            }
+            throw new ApiException(status, status.value() * 100 + 4, ex.getResponseBodyAsString());
         }
-        messageRepository.deleteById(id);
     }
 }

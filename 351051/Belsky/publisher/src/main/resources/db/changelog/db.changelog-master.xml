@@ -100,4 +100,8 @@
             <column name="lastname" value="Бельский"/>
         </insert>
     </changeSet>
+
+    <changeSet id="3" author="belsky">
+        <dropTable tableName="tbl_message"/>
+    </changeSet>
 </databaseChangeLog>

@@ -113,7 +113,7 @@ class ControllerTest {
     }
 
     @Test
-    void issueAndMessageCrud() throws Exception {
+    void issueCrud() throws Exception {
         String issueCreate = json.writeValueAsString(Map.of(
                 "editorId", 1,
                 "title", "First issue",
@@ -145,37 +145,6 @@ class ControllerTest {
                 ))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated issue"));
-
-        String msgCreate = json.writeValueAsString(Map.of(
-                "issueId", issueId,
-                "content", "Hello message"
-        ));
-        long msgId = postAndGetId("/api/v1.0/messages", msgCreate);
-
-        mvc.perform(post("/api/v1.0/messages").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
-                        "issueId", 9999,
-                        "content", "No issue"
-                ))))
-                .andExpect(status().isNotFound());
-
-        mvc.perform(get("/api/v1.0/messages/" + msgId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").value("Hello message"));
-
-        mvc.perform(put("/api/v1.0/messages").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
-                        "id", msgId,
-                        "issueId", issueId,
-                        "content", "Changed message"
-                ))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content").value("Changed message"));
-
-        mvc.perform(delete("/api/v1.0/messages/" + msgId))
-                .andExpect(status().isNoContent());
-
-        mvc.perform(get("/api/v1.0/messages/" + msgId))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.errorCode").value(40404));
 
         mvc.perform(delete("/api/v1.0/issues/" + issueId))
                 .andExpect(status().isNoContent());
